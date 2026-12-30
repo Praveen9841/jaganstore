@@ -8,17 +8,18 @@ import {
   Award,
   CheckCircle2,
 } from 'lucide-react';
-import { CATEGORIES, PRODUCTS } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
 import { formatINR, getDiscountedPrice } from '../utils/formatters';
 
 export default function HomePage() {
+  const { products, categories } = useStore();
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState(null);
 
-  const bestSellers = PRODUCTS.filter((p) => p.isBestSeller).slice(0, 4);
-  const newArrivals = PRODUCTS.filter((p) => p.isNewArrival).slice(0, 4);
-  const specialOffers = PRODUCTS.filter((p) => p.discountPercentage > 0).slice(0, 3);
+  const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 4);
+  const newArrivals = products.filter((p) => p.isNewArrival).slice(0, 4);
+  const specialOffers = products.filter((p) => p.discountPercentage > 0).slice(0, 3);
 
   const handleNewsletterSubmit = (e) => {
     e.preventDefault();
@@ -110,7 +111,7 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          {CATEGORIES.map((category) => (
+          {categories.map((category) => (
             <Link
               key={category.slug}
               to={`/category/${category.slug}`}

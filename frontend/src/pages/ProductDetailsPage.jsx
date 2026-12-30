@@ -11,7 +11,6 @@ import {
   Plus,
   Minus,
 } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import { formatINR, getDiscountedPrice } from '../utils/formatters';
 import ProductCard from '../components/ProductCard';
@@ -19,10 +18,10 @@ import ProductCard from '../components/ProductCard';
 export default function ProductDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { addToCart, toggleWishlist, isInWishlist } = useStore();
+  const { products, addToCart, toggleWishlist, isInWishlist } = useStore();
   const [quantity, setQuantity] = useState(1);
 
-  const product = PRODUCTS.find((p) => p.id === id);
+  const product = products.find((p) => p.id === id || p._id === id || p.slug === id);
 
   if (!product) {
     return (
@@ -46,7 +45,7 @@ export default function ProductDetailsPage() {
   const finalPrice = getDiscountedPrice(product.price, product.discountPercentage);
   const hasDiscount = product.discountPercentage > 0;
 
-  const relatedProducts = PRODUCTS.filter(
+  const relatedProducts = products.filter(
     (p) => p.category === product.category && p.id !== product.id
   ).slice(0, 3);
 

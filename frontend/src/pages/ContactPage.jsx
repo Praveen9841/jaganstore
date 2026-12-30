@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MapPin, Phone, Mail, Clock, CheckCircle2, Send } from 'lucide-react';
+import { contactApi, isApiConfigured } from '../services/api';
 
 const INITIAL_CONTACT = {
   name: '',
@@ -12,6 +13,8 @@ export default function ContactPage() {
   const [form, setForm] = useState(INITIAL_CONTACT);
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const validate = () => {
     const next = {};
@@ -39,11 +42,28 @@ export default function ContactPage() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
-    setSubmitted(true);
-    setForm(INITIAL_CONTACT);
+    setSubmitError('');
+    if (!validate() || submitting) return;
+
+    setSubmitting(true);
+    try {
+      if (isApiConfigured) {
+        await contactApi.submitContact({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          subject: form.subject.trim(),
+          message: form.message.trim(),
+        });
+      }
+      setSubmitted(true);
+      setForm(INITIAL_CONTACT);
+    } catch (err) {
+      setSubmitError(err.message || 'Unable to submit inquiry. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputClass = (field) =>
@@ -120,6 +140,12 @@ export default function ContactPage() {
                 Send an Inquiry
               </h2>
 
+              {submitError && (
+                <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                  {submitError}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label htmlFor="name" className="block text-xs font-semibold uppercase tracking-wider text-[#202020]/75 mb-1.5">
@@ -188,10 +214,11 @@ export default function ContactPage() {
 
               <button
                 type="submit"
-                className="w-full sm:w-auto px-7 py-3.5 rounded-lg bg-[#111111] text-white text-sm font-semibold hover:bg-[#202020] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                disabled={submitting}
+                className="w-full sm:w-auto px-7 py-3.5 rounded-lg bg-[#111111] text-white text-sm font-semibold hover:bg-[#202020] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <Send className="w-4 h-4 text-[#C6A15B]" />
-                <span>Submit Inquiry</span>
+                <span>{submitting ? 'Sending...' : 'Submit Inquiry'}</span>
               </button>
             </form>
           )}

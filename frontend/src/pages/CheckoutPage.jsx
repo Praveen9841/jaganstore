@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
@@ -15,11 +15,29 @@ const INITIAL_FORM = {
 };
 
 export default function CheckoutPage() {
-  const { cartItems, subtotal, deliveryCharge, orderTotal, placeDemoOrder } = useStore();
+  const { user, cartItems, subtotal, deliveryCharge, orderTotal, placeOrder } = useStore();
   const navigate = useNavigate();
 
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
+  const idempotencyKey = useMemo(
+    () => `order-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+    []
+  );
+
+  useEffect(() => {
+    if (user) {
+      setForm((prev) => ({
+        ...prev,
+        fullName: prev.fullName || user.name || '',
+        email: prev.email || user.email || '',
+        phone: prev.phone || user.phone || '',
+      }));
+    }
+  }, [user]);
 
   if (cartItems.length === 0) {
     return (
@@ -74,19 +92,32 @@ export default function CheckoutPage() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
-    const order = placeDemoOrder({
-      fullName: form.fullName.trim(),
-      email: form.email.trim(),
-      phone: form.phone.trim(),
-      address: form.address.trim(),
-      city: form.city.trim(),
-      state: form.state.trim(),
-      pinCode: form.pinCode.trim(),
-    });
-    navigate(`/order-confirmation/${order.orderRef}`, { state: { order } });
+    setSubmitError('');
+    if (!validate() || submitting) return;
+
+    setSubmitting(true);
+    try {
+      const order = await placeOrder(
+        {
+          fullName: form.fullName.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          address: form.address.trim(),
+          city: form.city.trim(),
+          state: form.state.trim(),
+          pinCode: form.pinCode.trim(),
+        },
+        idempotencyKey
+      );
+      const ref = order.orderNumber || order.orderRef;
+      navigate(`/order-confirmation/${ref}`, { state: { order } });
+    } catch (err) {
+      setSubmitError(err.message || 'Unable to place your order. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputClass = (field) =>
@@ -129,8 +160,14 @@ export default function CheckoutPage() {
           className="lg:col-span-7 bg-white rounded-2xl border border-[#111111]/10 p-6 sm:p-8 space-y-5"
         >
           <h2 className="text-lg font-semibold text-[#111111] pb-3 border-b border-[#111111]/10">
-            Delivery Information (Demo)
+            Delivery Information {user ? `(${user.name})` : '(Guest Checkout)'}
           </h2>
+
+          {submitError && (
+            <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+              {submitError}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div className="sm:col-span-2">
@@ -249,10 +286,11 @@ export default function CheckoutPage() {
 
           <button
             type="submit"
-            className="w-full mt-4 py-4 px-6 rounded-lg bg-[#111111] text-white font-semibold text-sm hover:bg-[#202020] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            disabled={submitting}
+            className="w-full mt-4 py-4 px-6 rounded-lg bg-[#111111] text-white font-semibold text-sm hover:bg-[#202020] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <CheckCircle2 className="w-4 h-4 text-[#C6A15B]" />
-            <span>Place Demo Order</span>
+            <span>{submitting ? 'Confirming Order...' : 'Confirm Order'}</span>
           </button>
         </form>
 

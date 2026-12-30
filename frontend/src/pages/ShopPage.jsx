@@ -1,13 +1,14 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { CATEGORIES, PRODUCTS } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
 import { formatINR, getDiscountedPrice } from '../utils/formatters';
 
 const MAX_CATALOG_PRICE = 250000;
 
 export default function ShopPage() {
+  const { products, categories } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   const initialSort = searchParams.get('sort') || 'popular';
@@ -26,7 +27,7 @@ export default function ShopPage() {
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    const filtered = PRODUCTS.filter((product) => {
+    const filtered = products.filter((product) => {
       const effectivePrice = getDiscountedPrice(product.price, product.discountPercentage);
       const matchesCategory =
         selectedCategory === 'All' || product.category === selectedCategory;
@@ -57,7 +58,7 @@ export default function ShopPage() {
           return b.popularity - a.popularity;
       }
     });
-  }, [searchQuery, selectedCategory, maxPrice, sortBy]);
+  }, [products, searchQuery, selectedCategory, maxPrice, sortBy]);
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -80,8 +81,7 @@ export default function ShopPage() {
               All Luxury Electronics
             </h1>
             <p className="text-sm text-[#202020]/70 mt-2">
-              Showing {filteredProducts.length} of {PRODUCTS.length} curated products. All prices
-              and stock statuses are demonstration data.
+              Showing {filteredProducts.length} of {products.length} curated products.
             </p>
           </div>
         </div>
@@ -161,7 +161,7 @@ export default function ShopPage() {
           >
             All Categories
           </button>
-          {CATEGORIES.map((cat) => (
+          {categories.map((cat) => (
             <button
               key={cat.slug}
               type="button"

@@ -1,18 +1,19 @@
 import { useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { CATEGORIES, PRODUCTS } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
 import { getDiscountedPrice } from '../utils/formatters';
 
 export default function CategoryPage() {
   const { slug } = useParams();
+  const { products, categories } = useStore();
   const [sortBy, setSortBy] = useState('popular');
 
-  const category = CATEGORIES.find((c) => c.slug === slug);
+  const category = categories.find((c) => c.slug === slug);
 
   const categoryProducts = useMemo(() => {
-    const list = PRODUCTS.filter((p) => p.categorySlug === slug);
+    const list = products.filter((p) => p.categorySlug === slug);
     return [...list].sort((a, b) => {
       const priceA = getDiscountedPrice(a.price, a.discountPercentage);
       const priceB = getDiscountedPrice(b.price, b.discountPercentage);
@@ -21,7 +22,7 @@ export default function CategoryPage() {
       if (sortBy === 'newest') return new Date(b.releaseDate) - new Date(a.releaseDate);
       return b.popularity - a.popularity;
     });
-  }, [slug, sortBy]);
+  }, [products, slug, sortBy]);
 
   if (!category) {
     return (
@@ -100,7 +101,7 @@ export default function CategoryPage() {
         <div className="mt-16 pt-10 border-t border-[#111111]/10">
           <h2 className="text-lg font-semibold text-[#111111] mb-4">Explore Other Collections</h2>
           <div className="flex flex-wrap gap-2.5">
-            {CATEGORIES.filter((c) => c.slug !== slug).map((c) => (
+            {categories.filter((c) => c.slug !== slug).map((c) => (
               <Link
                 key={c.slug}
                 to={`/category/${c.slug}`}

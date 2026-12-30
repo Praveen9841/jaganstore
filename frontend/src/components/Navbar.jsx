@@ -8,12 +8,12 @@ import {
   X,
   ChevronDown,
   ArrowRight,
+  User,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { CATEGORIES } from '../data/products';
 
 export default function Navbar() {
-  const { cartCount, wishlistCount } = useStore();
+  const { cartCount, wishlistCount, categories, user } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -127,7 +127,7 @@ export default function Navbar() {
                 {categoriesOpen && (
                   <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-[540px]">
                     <div className="bg-white border border-[#111111]/10 shadow-xl rounded-xl p-5 grid grid-cols-2 gap-2">
-                      {CATEGORIES.map((cat) => (
+                      {categories.map((cat) => (
                         <Link
                           key={cat.slug}
                           to={`/category/${cat.slug}`}
@@ -195,6 +195,19 @@ export default function Navbar() {
                 {cartCount > 0 && (
                   <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#111111] text-[#C6A15B] text-[10px] font-bold flex items-center justify-center border border-[#C6A15B]/50">
                     {cartCount}
+                  </span>
+                )}
+              </Link>
+
+              <Link
+                to={user ? '/account' : '/login'}
+                className="p-2 text-[#111111] hover:text-[#C6A15B] transition-colors rounded-full hover:bg-[#111111]/5 flex items-center gap-1.5"
+                aria-label={user ? 'My Account' : 'Sign In'}
+              >
+                <User className="w-5 h-5" />
+                {user && (
+                  <span className="hidden xl:inline text-xs font-medium max-w-[80px] truncate">
+                    {user.name.split(' ')[0]}
                   </span>
                 )}
               </Link>
@@ -301,6 +314,13 @@ export default function Navbar() {
               >
                 Contact Us
               </Link>
+              <Link
+                to={user ? '/account' : '/login'}
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-base font-medium text-[#111111] hover:text-[#C6A15B]"
+              >
+                {user ? `Account (${user.name.split(' ')[0]})` : 'Sign In / Register'}
+              </Link>
             </div>
 
             <div>
@@ -308,7 +328,7 @@ export default function Navbar() {
                 Categories
               </p>
               <div className="grid grid-cols-2 gap-2">
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <Link
                     key={cat.slug}
                     to={`/category/${cat.slug}`}

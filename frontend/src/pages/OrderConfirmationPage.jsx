@@ -1,24 +1,47 @@
+import { useState, useEffect } from 'react';
 import { useParams, useLocation, Link } from 'react-router-dom';
 import { CheckCircle2, ArrowRight, PackageCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../utils/formatters';
+import { orderApi, isApiConfigured } from '../services/api';
 
 export default function OrderConfirmationPage() {
   const { orderRef } = useParams();
   const location = useLocation();
   const { demoOrders } = useStore();
 
-  const order =
+  const initialOrder =
     location.state?.order ||
-    demoOrders.find((o) => o.orderRef === orderRef) ||
-    demoOrders[0];
+    demoOrders.find((o) => o.orderRef === orderRef || o.orderNumber === orderRef) ||
+    null;
+
+  const [order, setOrder] = useState(initialOrder);
+  const [loading, setLoading] = useState(!initialOrder && Boolean(orderRef && isApiConfigured));
+
+  useEffect(() => {
+    if (order || !orderRef || !isApiConfigured) return;
+    setLoading(true);
+    orderApi
+      .getOrderByNumber(orderRef)
+      .then((res) => setOrder(res.order))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [order, orderRef]);
+
+  if (loading) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 text-center text-sm text-[#202020]/70">
+        Loading order confirmation...
+      </div>
+    );
+  }
 
   if (!order) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 text-center space-y-4">
-        <h1 className="text-3xl font-semibold text-[#111111]">No Demo Order Found</h1>
+        <h1 className="text-3xl font-semibold text-[#111111]">No Order Found</h1>
         <p className="text-sm text-[#202020]/70">
-          Place a demonstration order from your shopping bag to view a confirmation receipt.
+          Place an order from your shopping bag to view a confirmation receipt.
         </p>
         <Link
           to="/shop"
@@ -31,6 +54,13 @@ export default function OrderConfirmationPage() {
     );
   }
 
+  const orderNumber = order.orderNumber || order.orderRef;
+  const customerInfo = order.customerInfo || order.customer || {};
+  const deliveryAddress = order.deliveryAddress || order.customer || {};
+  const totalAmount = order.totalAmount ?? order.total ?? 0;
+  const orderStatus = order.orderStatus || 'CONFIRMED';
+  const paymentStatus = order.paymentStatus || 'NOT_REQUIRED';
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
       <div className="bg-white rounded-2xl border border-[#111111]/10 overflow-hidden shadow-sm">
@@ -40,14 +70,14 @@ export default function OrderConfirmationPage() {
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <span className="inline-block px-3 py-1 rounded-full bg-[#202020] text-[#C6A15B] text-[11px] font-semibold uppercase tracking-[0.2em] border border-[#C6A15B]/30">
-            Demonstration Order — Not a Real Purchase
+            Order Status: {orderStatus} · Payment: {paymentStatus}
           </span>
           <h1 className="text-2xl sm:text-3xl font-semibold text-white">
-            Thank You, {order.customer.fullName}
+            Thank You, {customerInfo.fullName}
           </h1>
           <p className="text-sm text-[#F8F7F3]/75">
-            Your demo order reference is{' '}
-            <span className="font-mono font-semibold text-[#C6A15B]">{order.orderRef}</span>
+            Your order reference is{' '}
+            <span className="font-mono font-semibold text-[#C6A15B]">{orderNumber}</span>
           </p>
         </div>
 
@@ -56,30 +86,30 @@ export default function OrderConfirmationPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm bg-[#F8F7F3] p-5 rounded-xl border border-[#111111]/8">
             <div>
               <h2 className="text-xs font-semibold uppercase tracking-widest text-[#C6A15B] mb-2">
-                Demo Delivery Details
+                Delivery Details
               </h2>
-              <p className="font-semibold text-[#111111]">{order.customer.fullName}</p>
-              <p className="text-[#202020]/75 mt-1">{order.customer.address}</p>
+              <p className="font-semibold text-[#111111]">{customerInfo.fullName}</p>
+              <p className="text-[#202020]/75 mt-1">{deliveryAddress.address}</p>
               <p className="text-[#202020]/75">
-                {order.customer.city}, {order.customer.state} — {order.customer.pinCode}
+                {deliveryAddress.city}, {deliveryAddress.state} — {deliveryAddress.pinCode}
               </p>
-              <p className="text-[#202020]/75 mt-1">Phone: {order.customer.phone}</p>
-              <p className="text-[#202020]/75">Email: {order.customer.email}</p>
+              <p className="text-[#202020]/75 mt-1">Phone: {customerInfo.phone}</p>
+              <p className="text-[#202020]/75">Email: {customerInfo.email}</p>
             </div>
             <div>
               <h2 className="text-xs font-semibold uppercase tracking-widest text-[#C6A15B] mb-2">
-                Demo Order Metadata
+                Order Metadata
               </h2>
               <p className="text-[#202020]/75">
-                <span className="font-medium text-[#111111]">Reference:</span> {order.orderRef}
+                <span className="font-medium text-[#111111]">Order Number:</span> {orderNumber}
               </p>
               <p className="text-[#202020]/75 mt-1">
                 <span className="font-medium text-[#111111]">Recorded:</span>{' '}
                 {new Date(order.createdAt).toLocaleString('en-IN')}
               </p>
               <p className="text-[#202020]/75 mt-1">
-                <span className="font-medium text-[#111111]">Status:</span> Saved Locally
-                (Frontend Demo)
+                <span className="font-medium text-[#111111]">Status:</span> {orderStatus} (Payment:{' '}
+                {paymentStatus})
               </p>
             </div>
           </div>
@@ -88,11 +118,11 @@ export default function OrderConfirmationPage() {
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-widest text-[#111111] mb-4 flex items-center gap-2">
               <PackageCheck className="w-4 h-4 text-[#C6A15B]" />
-              <span>Items in This Demo Order</span>
+              <span>Items in This Order</span>
             </h2>
             <div className="divide-y divide-[#111111]/10 border border-[#111111]/10 rounded-xl">
-              {order.items.map((item) => (
-                <div key={item.id} className="p-4 flex items-center gap-4 text-sm">
+              {order.items.map((item, idx) => (
+                <div key={item.id || item.product || idx} className="p-4 flex items-center gap-4 text-sm">
                   <img
                     src={item.image}
                     alt={item.name}
@@ -125,7 +155,7 @@ export default function OrderConfirmationPage() {
             <div className="flex justify-between items-baseline pt-2 border-t border-[#111111]/10">
               <span className="font-semibold text-[#111111]">Total</span>
               <span className="text-xl font-semibold text-[#111111]">
-                {formatINR(order.total)}
+                {formatINR(totalAmount)}
               </span>
             </div>
           </div>
