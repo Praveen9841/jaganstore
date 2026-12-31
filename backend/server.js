@@ -18,7 +18,7 @@ async function startServer() {
     console.log('Cloudinary configured');
   }
 
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`Jagan Store backend running on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
   });
 }

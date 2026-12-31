@@ -55,7 +55,11 @@ app.use('/api', apiLimiter);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-// Health check
+// Root & Health check
+app.get('/', (req, res) => {
+  res.status(200).json({ success: true, service: 'jagan-store-backend', status: 'ok' });
+});
+
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
