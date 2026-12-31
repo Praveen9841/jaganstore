@@ -122,3 +122,59 @@ export const contactApi = {
   submitContact: (payload) =>
     request('/contacts', { method: 'POST', body: JSON.stringify(payload) }),
 };
+
+export const adminApi = {
+  getDashboard: () => request('/admin/dashboard'),
+
+  getProducts: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/admin/products${qs ? `?${qs}` : ''}`);
+  },
+  createProduct: (payload) =>
+    request('/admin/products', { method: 'POST', body: JSON.stringify(payload) }),
+  updateProduct: (id, payload) =>
+    request(`/admin/products/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  updateStock: (id, stockQuantity) =>
+    request(`/admin/products/${encodeURIComponent(id)}/stock`, {
+      method: 'PATCH',
+      body: JSON.stringify({ stockQuantity }),
+    }),
+  deleteProduct: (id, hard = false) =>
+    request(`/admin/products/${encodeURIComponent(id)}${hard ? '?hard=true' : ''}`, {
+      method: 'DELETE',
+    }),
+
+  getCategories: () => request('/admin/categories'),
+  createCategory: (payload) =>
+    request('/admin/categories', { method: 'POST', body: JSON.stringify(payload) }),
+  updateCategory: (id, payload) =>
+    request(`/admin/categories/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteCategory: (id) =>
+    request(`/admin/categories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  getCustomers: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/admin/customers${qs ? `?${qs}` : ''}`);
+  },
+  updateCustomerStatus: (id, accountStatus) =>
+    request(`/admin/customers/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ accountStatus }),
+    }),
+
+  getOrders: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/admin/orders${qs ? `?${qs}` : ''}`);
+  },
+  updateOrderStatus: (id, orderStatus) =>
+    request(`/admin/orders/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ orderStatus }),
+    }),
+};

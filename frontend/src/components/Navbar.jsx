@@ -200,14 +200,14 @@ export default function Navbar() {
               </Link>
 
               <Link
-                to={user ? '/account' : '/login'}
+                to={user ? (user.role === 'admin' ? '/admin' : '/account') : '/login'}
                 className="p-2 text-[#111111] hover:text-[#C6A15B] transition-colors rounded-full hover:bg-[#111111]/5 flex items-center gap-1.5"
                 aria-label={user ? 'My Account' : 'Sign In'}
               >
                 <User className="w-5 h-5" />
                 {user && (
                   <span className="hidden xl:inline text-xs font-medium max-w-[80px] truncate">
-                    {user.name.split(' ')[0]}
+                    {user.role === 'admin' ? 'Admin' : user.name.split(' ')[0]}
                   </span>
                 )}
               </Link>
@@ -315,11 +315,15 @@ export default function Navbar() {
                 Contact Us
               </Link>
               <Link
-                to={user ? '/account' : '/login'}
+                to={user ? (user.role === 'admin' ? '/admin' : '/account') : '/login'}
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-base font-medium text-[#111111] hover:text-[#C6A15B]"
               >
-                {user ? `Account (${user.name.split(' ')[0]})` : 'Sign In / Register'}
+                {user
+                  ? user.role === 'admin'
+                    ? 'Admin Panel'
+                    : `Account (${user.name.split(' ')[0]})`
+                  : 'Sign In / Register'}
               </Link>
             </div>
 

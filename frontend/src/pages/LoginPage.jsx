@@ -25,8 +25,10 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login({ email: email.trim(), password });
-      navigate(redirectTo, { replace: true });
+      const loggedInUser = await login({ email: email.trim(), password });
+      const target =
+        location.state?.from || (loggedInUser?.role === 'admin' ? '/admin' : '/account');
+      navigate(target, { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed. Please check your credentials.');
     } finally {
